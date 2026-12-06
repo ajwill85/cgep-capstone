@@ -1,4 +1,4 @@
-.PHONY: deploy plan test destroy fmt creds
+.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter
 
 # Set AWS_PROFILE in your shell before running, or pass on the command line:
 #   make deploy AWS_PROFILE=my-sandbox
@@ -30,3 +30,15 @@ fmt:
 
 creds: ## Print the active AWS identity (sanity check)
 	@$(CREDS) && aws sts get-caller-identity
+
+policy: ## Plan, export plan JSON, and run the Rego policy suite (Layer 2 gate)
+	@mkdir -p build && $(CREDS) && cd terraform && terraform init -input=false >/dev/null && \
+		terraform plan -input=false -out=../build/tfplan >/dev/null && \
+		terraform show -json ../build/tfplan > ../build/plan.json
+	conftest test build/plan.json -p policy --all-namespaces
+
+policy-test: ## Offline unit tests for the policies (no AWS needed)
+	opa test policy/ -v
+
+policy-starter: ## Prove the suite catches all 8 gaps in the original starter
+	@$(CREDS) && ./scripts/check-starter.sh
