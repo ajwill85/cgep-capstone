@@ -111,8 +111,18 @@ resource "aws_dynamodb_table" "intake" {
     type = "S"
   }
 
-  # No server_side_encryption block. Defaults to AWS-owned key.
-  # GAP-02: capstone learner expected to add this with a customer-owned key.
+  # GAP-02 FIXED: encrypted with the customer-managed PHI key.
+  # HIPAA 164.312(a)(2)(iv)
+  server_side_encryption {
+    enabled     = true
+    kms_key_arn = aws_kms_key.phi.arn
+  }
+
+  # Supports GAP-04's intent for the table: point-in-time recovery.
+  # HIPAA 164.308(a)(7)(ii)(A) data backup plan
+  point_in_time_recovery {
+    enabled = true
+  }
 }
 
 ######################################################################
@@ -162,12 +172,16 @@ resource "aws_iam_role" "lambda" {
   })
 }
 
+# GAP-05 support: the VPC execution role adds the ENI permissions a
+# VPC-attached Lambda needs (it includes the basic logging permissions).
 resource "aws_iam_role_policy_attachment" "lambda_basic" {
   role       = aws_iam_role.lambda.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
-# GAP-07: deliberately broad permissions on the workload data stores.
+# GAP-07 FIXED: least privilege. The handler only calls PutItem and
+# PutObject (uploads/ prefix), so those are the only data actions granted.
+# HIPAA 164.312(a)(1)
 resource "aws_iam_role_policy" "lambda_inline" {
   name = "intake-data-access"
   role = aws_iam_role.lambda.id
@@ -176,14 +190,43 @@ resource "aws_iam_role_policy" "lambda_inline" {
     Version = "2012-10-17"
     Statement = [
       {
+        Sid      = "WriteSubmissions"
         Effect   = "Allow"
-        Action   = "dynamodb:*"
+        Action   = ["dynamodb:PutItem"]
         Resource = aws_dynamodb_table.intake.arn
       },
       {
+        Sid      = "WriteAttachments"
         Effect   = "Allow"
-        Action   = "s3:*"
-        Resource = ["${aws_s3_bucket.uploads.arn}", "${aws_s3_bucket.uploads.arn}/*"]
+        Action   = ["s3:PutObject"]
+        Resource = "${aws_s3_bucket.uploads.arn}/uploads/*"
+      },
+      {
+        Sid      = "UsePhiKeyViaDataServices"
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey", "kms:Decrypt", "kms:Encrypt", "kms:DescribeKey"]
+        Resource = aws_kms_key.phi.arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = [
+              "s3.${local.region}.amazonaws.com",
+              "dynamodb.${local.region}.amazonaws.com",
+              "sqs.${local.region}.amazonaws.com",
+            ]
+          }
+        }
+      },
+      {
+        Sid      = "SendToDeadLetterQueue"
+        Effect   = "Allow"
+        Action   = ["sqs:SendMessage"]
+        Resource = aws_sqs_queue.intake_dlq.arn
+      },
+      {
+        Sid      = "XRayTracing"
+        Effect   = "Allow"
+        Action   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+        Resource = "*"
       }
     ]
   })
@@ -205,8 +248,30 @@ resource "aws_lambda_function" "intake" {
     }
   }
 
-  # GAP-05: no vpc_config block. Learner expected to add one referencing
-  # aws_subnet.private[*] and a hardened security group.
+  # GAP-05 FIXED: runs in the private subnets behind a restricted SG.
+  # HIPAA 164.312(e)(1)
+  vpc_config {
+    subnet_ids         = aws_subnet.private[*].id
+    security_group_ids = [aws_security_group.lambda.id]
+  }
+
+  # GAP-06 FIXED: tracing, dead-letter queue, concurrency cap.
+  tracing_config {
+    mode = "Active"
+  }
+
+  dead_letter_config {
+    target_arn = aws_sqs_queue.intake_dlq.arn
+  }
+
+  reserved_concurrent_executions = var.lambda_reserved_concurrency
+
+  depends_on = [
+    aws_iam_role_policy_attachment.lambda_basic,
+    aws_iam_role_policy.lambda_inline,
+    aws_vpc_endpoint.s3,
+    aws_vpc_endpoint.dynamodb,
+  ]
 }
 
 ######################################################################
@@ -237,7 +302,30 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.intake.id
   name        = "$default"
   auto_deploy = true
-  # GAP-08: no access_log_settings. Learner expected to wire CloudWatch logs.
+
+  # GAP-08 FIXED: access logging and throttling.
+  # HIPAA 164.312(b). WAF cannot be attached to an HTTP API (API Gateway
+  # v2); see the OSCAL component for how that residual risk is handled.
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_access.arn
+    format = jsonencode({
+      requestId          = "$context.requestId"
+      requestTime        = "$context.requestTime"
+      sourceIp           = "$context.identity.sourceIp"
+      userAgent          = "$context.identity.userAgent"
+      httpMethod         = "$context.httpMethod"
+      routeKey           = "$context.routeKey"
+      status             = "$context.status"
+      responseLength     = "$context.responseLength"
+      integrationStatus  = "$context.integrationStatus"
+      integrationLatency = "$context.integrationLatency"
+    })
+  }
+
+  default_route_settings {
+    throttling_burst_limit = var.api_throttle_burst
+    throttling_rate_limit  = var.api_throttle_rate
+  }
 }
 
 resource "aws_lambda_permission" "apigw" {

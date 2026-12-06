@@ -24,3 +24,20 @@ output "vpc_id" {
 output "private_subnet_ids" {
   value = aws_subnet.private[*].id
 }
+
+output "evidence_vault_bucket" {
+  value       = aws_s3_bucket.evidence_vault.id
+  description = "Object Lock bucket for CloudTrail logs and signed pipeline evidence."
+}
+
+output "cloudtrail_arn" {
+  value = aws_cloudtrail.main.arn
+}
+
+output "phi_kms_key_arn" {
+  value = aws_kms_key.phi.arn
+}
+
+output "audit_kms_key_arn" {
+  value = aws_kms_key.audit.arn
+}
