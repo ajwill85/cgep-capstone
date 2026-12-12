@@ -1,0 +1,12 @@
+{
+  "run_id": "49032761492",
+  "run_url": "https://github.com/ajwill85/cgep-capstone/actions/runs/49032761492",
+  "commit": "df4811436c60dee1bdc4abf0852cfeeba1a46e3d",
+  "workflow": "ajwill85/cgep-capstone/.github/workflows/grc-gate.yml@refs/heads/main",
+  "bundle_uri": "s3://acme-health-intake-evidence-03686253/runs/49032761492/evidence-49032761492-df4811436c60.tar.gz",
+  "sha256": "c4d8263ebb68cecd38c4db0412f8074eb13e1a26c50c99ee4367fdf4954d00c2",
+  "signature_uri": "s3://acme-health-intake-evidence-03686253/runs/49032761492/evidence-49032761492-df4811436c60.tar.gz.sig.bundle",
+  "rekor_log_index": "4372056379",
+  "object_lock_retain_until": "2026-12-26T22:12:37.776000+00:00",
+  "uploaded_utc": "2026-12-12T22:12:40Z"
+}
