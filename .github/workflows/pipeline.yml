@@ -1,0 +1,181 @@
+# Layer 3 — Evidence pipeline
+#
+#   plan  →  Conftest gate  →  apply (main only)  →  Cosign sign  →  upload to vault
+#
+# - AWS access is GitHub OIDC only; no long-lived keys are stored in GitHub.
+# - Apply uses the exact plan file that passed the policy gate.
+# - Evidence is signed keylessly (Sigstore), so the signature binds it to
+#   this repository, workflow and commit.
+# - This repo is public: plan contents never go to the job log, only to
+#   short-lived artifacts and the private evidence vault.
+#
+# Third-party actions are pinned to full commit SHAs (supply-chain control).
+name: pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: 1.16.0
+  CONFTEST_VERSION: 0.71.1
+  OPA_VERSION: 1.23.2
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  policy-unit-tests:
+    name: Policy unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+        with:
+          version: ${{ env.OPA_VERSION }}
+      - run: opa check --strict policy/
+      - run: opa test policy/ -v
+
+  plan:
+    name: Plan + Conftest gate
+    needs: policy-unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Install Conftest
+        run: |
+          curl -sSfL -o conftest.tar.gz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfL -o checksums.txt \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/checksums.txt"
+          grep " conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz$" checksums.txt | sha256sum -c -
+          tar -xzf conftest.tar.gz conftest
+          sudo mv conftest /usr/local/bin/
+          rm -f conftest.tar.gz checksums.txt
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gha-plan-${{ github.run_id }}
+
+      - name: Configure remote state
+        run: ./scripts/write-backend.sh "${{ vars.TF_STATE_BUCKET }}" "${AWS_REGION}"
+
+      - name: Terraform init / validate
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform validate -no-color
+
+      - name: Terraform plan
+        working-directory: terraform
+        run: |
+          mkdir -p ../build
+          # Full plan goes to a file, not the public log.
+          terraform plan -lock-timeout=5m -out=../build/tfplan -no-color > ../build/plan.txt
+          terraform show -json ../build/tfplan > ../build/plan.json
+          grep -E '^(Plan:|No changes)' ../build/plan.txt || true
+
+      - name: Conftest gate
+        run: |
+          set -o pipefail
+          conftest test build/plan.json -p policy --all-namespaces --output json > build/conftest.json || status=$?
+          # Messages carry resource addresses only, not values, so they are safe to log.
+          conftest test build/plan.json -p policy --all-namespaces --no-color || true
+          exit "${status:-0}"
+
+      - name: Upload plan bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            build/
+            terraform/lambda/handler.zip
+
+  apply:
+    name: Apply + sign + vault
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC for AWS and for Sigstore keyless signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan-${{ github.run_id }}
+          path: .
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gha-apply-${{ github.run_id }}
+
+      - name: Configure remote state
+        run: ./scripts/write-backend.sh "${{ vars.TF_STATE_BUCKET }}" "${AWS_REGION}"
+
+      - name: Terraform apply (gated plan)
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -lock-timeout=5m -no-color ../build/tfplan > ../build/apply.txt
+          tail -n 3 ../build/apply.txt
+          terraform output -json > ../build/outputs.json
+
+      - name: Assemble evidence bundle
+        id: bundle
+        run: ./scripts/build-evidence.sh build evidence
+
+      - name: Sign evidence (Cosign keyless)
+        run: |
+          cosign sign-blob --yes \
+            --bundle "evidence/${{ steps.bundle.outputs.name }}.sigstore.json" \
+            "evidence/${{ steps.bundle.outputs.name }}.tar.gz"
+
+      - name: Verify signature before upload
+        run: |
+          cosign verify-blob \
+            --bundle "evidence/${{ steps.bundle.outputs.name }}.sigstore.json" \
+            --certificate-identity "https://github.com/${{ github.workflow_ref }}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "evidence/${{ steps.bundle.outputs.name }}.tar.gz"
+
+      - name: Upload to evidence vault (Object Lock)
+        run: |
+          VAULT=$(jq -r '.evidence_vault_bucket.value' build/outputs.json)
+          DEST="s3://${VAULT}/evidence/$(date -u +%Y/%m/%d)/${{ github.run_id }}-${{ github.run_attempt }}/"
+          aws s3 cp evidence/ "$DEST" --recursive --only-show-errors
+          echo "Evidence stored under evidence/$(date -u +%Y/%m/%d)/${{ github.run_id }}-${{ github.run_attempt }}/"

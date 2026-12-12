@@ -1,4 +1,4 @@
-.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter
+.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter bootstrap migrate-state gh-vars
 
 # Set AWS_PROFILE in your shell before running, or pass on the command line:
 #   make deploy AWS_PROFILE=my-sandbox
@@ -42,3 +42,20 @@ policy-test: ## Offline unit tests for the policies (no AWS needed)
 
 policy-starter: ## Prove the suite catches all 8 gaps in the original starter
 	@$(CREDS) && ./scripts/check-starter.sh
+
+######################################################################
+# Layer 3 pipeline setup (run once, in this order)
+######################################################################
+
+bootstrap: ## Create state bucket, GitHub OIDC provider and pipeline roles; point workload at remote state
+	@$(CREDS) && cd bootstrap && terraform init -input=false >/dev/null && terraform apply
+	@./scripts/write-backend.sh "$$(terraform -chdir=bootstrap output -raw state_bucket)" us-east-1
+
+migrate-state: ## Move the workload's local state into the S3 backend
+	@$(CREDS) && cd terraform && terraform init -input=false -migrate-state -force-copy && \
+		terraform state list | wc -l | xargs echo "resources in remote state:"
+
+gh-vars: ## Store the bootstrap outputs as GitHub Actions repository variables
+	gh variable set TF_STATE_BUCKET    --body "$$(terraform -chdir=bootstrap output -raw state_bucket)"
+	gh variable set AWS_PLAN_ROLE_ARN  --body "$$(terraform -chdir=bootstrap output -raw plan_role_arn)"
+	gh variable set AWS_APPLY_ROLE_ARN --body "$$(terraform -chdir=bootstrap output -raw apply_role_arn)"
