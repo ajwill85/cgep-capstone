@@ -65,7 +65,7 @@ Each policy's METADATA carries `framework: hipaa`, its control IDs, a severity a
 | **Apply gate** | **Apply-on-merge** to `main`, no manual approval | The gate is the required policy check: a PR that fails Conftest can't merge, and apply uses the exact plan file that passed. As a solo project there is no second reviewer to approve, so a manual step would add a click, not a control. For production I'd add a GitHub Environment with required reviewers on the apply job. |
 | **Accounts** | **Single account** for workload and evidence vault | Sandbox constraint. Mitigated by a separate audit KMS key the workload can't use, Object Lock, and explicit denies on the pipeline roles. A separate log-archive account is the first thing I'd add. |
 | **Terraform vs. policy split** | Terraform **fixes**, Rego **prevents regression**, OSCAL **documents** | Every technical gap is closed in Terraform, because GAPS.md is explicit that OSCAL is not a cop-out for technical gaps. Rego blocks any plan that re-introduces a gap. OSCAL covers what code can't enforce: review procedures, contingency plans and residual risks. **Every starter resource address is unchanged**, so a gap re-introduced into a copy of this repo lands exactly where the policy looks for it. |
-| **Dedicated CloudTrail bucket** | Separate from the evidence vault | The vault holds only signed pipeline evidence under `runs/<run_id>/`. CloudTrail gets its own bucket (versioned, audit-key encrypted, TLS-only), so trail delivery never mixes with, or needs write access to, the vault. |
+| **Dedicated CloudTrail bucket** | Separate from the evidence vault | New evidence goes only under `runs/<run_id>/` (see the note on older folders in section 4). CloudTrail gets its own bucket (versioned, audit-key encrypted, TLS-only), so trail delivery never mixes with, or needs write access to, the vault. |
 | **Two KMS keys** | PHI key and audit key, separated by duty | The Lambda role can use the PHI key (only through S3, DynamoDB and SQS) and has no access to the audit key, so a compromised function can't decrypt or tamper with the audit trail. |
 
 ### A design decision forced by the plan format
@@ -97,6 +97,10 @@ Policy tests + OSCAL ─┐
 | **Upload** | Bundle, `.sha256` and `.sig.bundle` go to `s3://<vault>/runs/<run_id>/` under Object Lock. A `receipt.json` records run URL, commit, bundle URI, SHA-256, signature URI, Rekor log index and retain-until date. |
 
 **Every piece of evidence is keyed by the GitHub run ID.** The run ID names the vault prefix, the bundle file and the receipt, and the manifest inside the bundle records it too. One number takes a reviewer from the Actions run to the stored evidence and back.
+
+**Older folders in the vault.** The vault also holds `cloudtrail/` (trail logs from before the dedicated CloudTrail bucket) and `evidence/` (bundles in the earlier `evidence/YYYY/MM/DD` layout). They come from the earlier design and are left in place rather than deleted, because deleting audit evidence to tidy a bucket is the wrong habit. Since run 49032761492, all new evidence goes under `runs/`.
+
+**Why the cited run isn't the newest.** Every merge to `main` produces a new evidence run. This write-up and the OSCAL cite run 49032761492 because that is the run whose receipt is committed in [evidence/receipts/](evidence/receipts/). Any later run can be checked the same way with `make verify RUN_ID=<id>`.
 
 **Verifying a run** ([scripts/verify-evidence.sh](scripts/verify-evidence.sh), `make verify RUN_ID=<id>`) runs three checks and prints `CHAIN INTACT for run <id>`:
 1. Recompute the SHA-256 and compare it with the stored `.sha256`.
