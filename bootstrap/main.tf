@@ -38,7 +38,7 @@ locals {
   account_id  = data.aws_caller_identity.current.account_id
   prefix      = "acme-health-intake"
   oidc_host   = "token.actions.githubusercontent.com"
-  repo_sub    = "repo:${var.github_repo}"
+  repo_sub    = var.github_sub_prefix
   state_key   = "cgep-capstone/terraform.tfstate"
   role_prefix = "arn:aws:iam::${local.account_id}:role/${local.prefix}-"
 }
