@@ -1,0 +1,943 @@
+{
+  "component-definition": {
+    "uuid": "40ebca75-2d42-5392-80bb-0ea14415fe9a",
+    "metadata": {
+      "title": "Acme Health Patient Intake API — HIPAA Component Definition",
+      "last-modified": "2026-12-12T00:00:00Z",
+      "version": "1.0.0",
+      "oscal-version": "1.1.3",
+      "roles": [
+        {
+          "id": "provider",
+          "title": "Provider"
+        }
+      ],
+      "parties": [
+        {
+          "uuid": "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed",
+          "type": "organization",
+          "name": "Acme Health GRC Engineering"
+        }
+      ],
+      "props": [
+        {
+          "name": "primary-framework",
+          "value": "hipaa-security-rule",
+          "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+        }
+      ],
+      "remarks": "Layer 4 of the CGE-P capstone. Traceability: each starter gap (GAPS.md) is listed as a `gap` prop on the implemented-requirement that closes it; the enforcing Rego policy is a `rego-policy` prop and link; the control-id resolves to a control in the catalog named by the control-implementation source, whose `label` prop is the 45 CFR citation used in the policy METADATA. scripts/check_oscal_trace.py verifies every link in that chain."
+    },
+    "components": [
+      {
+        "uuid": "98df3fd7-095c-5568-8d92-33c5a3b02195",
+        "type": "service",
+        "title": "Acme Health Patient Intake API (governed)",
+        "description": "POST /intake on an API Gateway HTTP API invokes a Python Lambda in private VPC subnets, which writes patient intake submissions (PHI) to a DynamoDB table and optional attachments to an S3 bucket. Wrapped with a Terraform GRC baseline (customer-managed KMS keys, Object Lock evidence vault, CloudTrail), a Rego policy gate, and a signed-evidence CI/CD pipeline.",
+        "purpose": "Collect patient intake forms before a first telehealth visit.",
+        "props": [
+          {
+            "name": "data-classification",
+            "value": "ePHI",
+            "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+          },
+          {
+            "name": "deployment-region",
+            "value": "us-east-1",
+            "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+          },
+          {
+            "name": "iac",
+            "value": "terraform",
+            "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+          }
+        ],
+        "responsible-roles": [
+          {
+            "role-id": "provider",
+            "party-uuids": [
+              "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+            ]
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "a5e7c6d4-25bf-585c-8e79-09fbb9bedea0",
+            "source": "catalog/hipaa-security-rule-sp800-66r2.json",
+            "description": "Implementation of the HIPAA Security Rule controls in the HIPAA (subset) catalog derived from NIST SP 800-66 Rev. 2.",
+            "props": [
+              {
+                "name": "catalog-basis",
+                "value": "NIST SP 800-66 Rev. 2",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "implemented-requirements": [
+              {
+                "uuid": "9671986d-03c5-5632-a450-9114bbc6d0cf",
+                "control-id": "hipaa-164.312.a.2.iv",
+                "description": "PHI at rest is encrypted under a customer-managed KMS key (aws_kms_key.phi, automatic annual rotation) that Acme controls, rather than AWS-owned or AWS-managed keys. GAP-01: the uploads bucket defaults to SSE-KMS with that key and an S3 Bucket Key. GAP-02: the submissions table declares server_side_encryption with kms_key_arn set to that key. The dead-letter queue, which can hold failed PHI payloads, uses the same key. The Lambda role may use the key only through S3, DynamoDB and SQS (kms:ViaService). Rego policies gap01 and gap02 fail any plan that removes the CMK, including SSE-KMS without an explicit key.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-01",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-02",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap01_s3_kms.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap02_dynamodb_cmk.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.phi",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.uploads",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sqs_queue.intake_dlq",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.11",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/grc_baseline.tf",
+                    "rel": "implementation",
+                    "text": "terraform/grc_baseline.tf"
+                  },
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../policy/gap01_s3_kms.rego",
+                    "rel": "policy",
+                    "text": "policy/gap01_s3_kms.rego"
+                  },
+                  {
+                    "href": "../policy/gap02_dynamodb_cmk.rego",
+                    "rel": "policy",
+                    "text": "policy/gap02_dynamodb_cmk.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "164.312(a)(2)(iv) is an addressable implementation specification. Acme has determined encryption at rest is reasonable and appropriate for this workload and implements it as specified; no alternative measure is documented."
+              },
+              {
+                "uuid": "15a3bba7-d1b0-5b8a-89b2-2121b03ca858",
+                "control-id": "hipaa-164.312.e.1",
+                "description": "GAP-03: the uploads bucket policy denies every S3 action from every principal when aws:SecureTransport is false, so PHI objects can only be written or read over TLS. GAP-05: the intake Lambda runs in the VPC's private subnets. Its security group allows only HTTPS egress to the S3 and DynamoDB gateway endpoints' prefix lists, and the private route table has no internet route, so PHI travels from the function to the data stores without leaving the AWS network and the function cannot exfiltrate to the internet. The API Gateway HTTP API serves HTTPS only. Rego policies gap03 and gap05 fail plans that remove the TLS deny, detach the function from the VPC, or place it in a public subnet.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-03",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-05",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap03_s3_tls.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap05_lambda_vpc.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.uploads",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_security_group.lambda",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.s3",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.dynamodb",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_route_table.private",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.6",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.7",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.1",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.8",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../policy/gap03_s3_tls.rego",
+                    "rel": "policy",
+                    "text": "policy/gap03_s3_tls.rego"
+                  },
+                  {
+                    "href": "../policy/gap05_lambda_vpc.rego",
+                    "rel": "policy",
+                    "text": "policy/gap05_lambda_vpc.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ]
+              },
+              {
+                "uuid": "b355890c-71d0-5808-a30e-8a124c13ee16",
+                "control-id": "hipaa-164.308.a.7",
+                "description": "The technical recovery capability of the contingency plan is implemented: PHI objects are versioned (GAP-04) and the submissions table has point-in-time recovery, so data damaged by a system failure or bad write can be restored. The whole stack is reproducible from Terraform via the pipeline.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-04",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap04_s3_versioning.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "process",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_versioning.uploads",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "A1.2",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "MP.L2-3.8.9",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../policy/gap04_s3_versioning.rego",
+                    "rel": "policy",
+                    "text": "policy/gap04_s3_versioning.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Partial. The organizational elements of 164.308(a)(7) — disaster recovery plan, emergency mode operation plan, testing and revision procedures, and the applications and data criticality analysis — are process controls outside this repository. Multi-region failover is out of scope for the capstone workload (WORKLOAD.md)."
+              },
+              {
+                "uuid": "c4871e8d-ff9a-595b-b5ad-40e7b8c58773",
+                "control-id": "hipaa-164.308.a.7.ii.a",
+                "description": "Retrievable exact copies of ePHI are maintained. GAP-04: versioning is enabled on the uploads bucket, so every overwrite or delete keeps the prior version retrievable. The submissions table has point-in-time recovery (35-day window). Rego policy gap04 fails any plan that leaves an S3 bucket without versioning.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-04",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap04_s3_versioning.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_versioning.uploads",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "A1.2",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "MP.L2-3.8.9",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../policy/gap04_s3_versioning.rego",
+                    "rel": "policy",
+                    "text": "policy/gap04_s3_versioning.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Copies remain in the same account and region. A production deployment would add cross-region replication or AWS Backup vaults in a separate account."
+              },
+              {
+                "uuid": "ed5f1785-a027-58b0-94ea-06b0196ec675",
+                "control-id": "hipaa-164.312.a.1",
+                "description": "Software access to ePHI is limited to exactly what the intake handler needs. GAP-07: the Lambda role's dynamodb:* and s3:* grants are replaced with dynamodb:PutItem on the submissions table and s3:PutObject on the uploads/ prefix; it cannot read, list or delete PHI. Human and pipeline access goes through GitHub OIDC roles with no long-lived keys: the plan role is read-only, the apply role is limited to this workload's services and role names, and both carry explicit denies on reading PHI objects and records. Rego policy gap07 fails plans with wildcard actions, NotAction allows, broad managed policy attachments, or IAM documents it cannot verify (fail closed).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-07",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap07_iam_least_privilege.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.lambda_inline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy_attachment.lambda_basic",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.plan (bootstrap)",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.apply (bootstrap)",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.3",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AC.L2-3.1.5",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../bootstrap/main.tf",
+                    "rel": "implementation",
+                    "text": "bootstrap/main.tf"
+                  },
+                  {
+                    "href": "../policy/gap07_iam_least_privilege.rego",
+                    "rel": "policy",
+                    "text": "policy/gap07_iam_least_privilege.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Unique user identification, emergency access and automatic logoff (164.312(a)(2)(i)-(iii)) apply to human users of PHI systems; this workload has no interactive users. API-level authentication is out of scope for the capstone (see hipaa-164.312.d)."
+              },
+              {
+                "uuid": "83b4abbd-ba0c-560c-9940-67b4280818ce",
+                "control-id": "hipaa-164.312.b",
+                "description": "Activity in systems containing ePHI is recorded. GAP-08: the API stage writes structured access logs (request ID, source IP, route, status, latency) to a KMS-encrypted CloudWatch log group retained for 365 days, and default-route throttling is set. A multi-region CloudTrail trail records management events plus data events for every object operation on the uploads bucket and every item operation on the submissions table, so each PHI access is attributable. Trail logs are encrypted with the audit key and delivered to the Object Lock evidence vault with log file validation. Rego policy gap08 fails plans that remove access logging or throttling.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-08",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap08_api_logging.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_apigatewayv2_stage.default",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.api_access",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.audit",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket.evidence_vault",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AU.L2-3.3.1",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../terraform/grc_baseline.tf",
+                    "rel": "implementation",
+                    "text": "terraform/grc_baseline.tf"
+                  },
+                  {
+                    "href": "../policy/gap08_api_logging.rego",
+                    "rel": "policy",
+                    "text": "policy/gap08_api_logging.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "AWS WAF cannot be associated with API Gateway HTTP APIs (v2), so the WAF element of GAP-08 is not implemented. Compensating controls: route throttling, Lambda reserved concurrency, and access logs. Fronting the API with CloudFront plus WAF, or moving to a REST API, would close this residual risk."
+              },
+              {
+                "uuid": "7da43a86-074a-531d-82bf-33d3f458588f",
+                "control-id": "hipaa-164.308.a.1.ii.d",
+                "description": "The records needed for information system activity review are produced. GAP-06: the intake Lambda has active X-Ray tracing, a KMS-encrypted dead-letter queue so failed PHI writes are retained for review rather than silently lost, and reserved concurrency so a burst cannot exhaust the account. Together with CloudTrail data events and API access logs (hipaa-164.312.b), these give reviewers access reports and failure records. Rego policy gap06 fails plans that remove tracing, the dead-letter queue or the concurrency cap.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "gap",
+                    "value": "GAP-06",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policy/gap06_lambda_resilience.rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "rego",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "process",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sqs_queue.intake_dlq",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SI.L2-3.14.6",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/main.tf",
+                    "rel": "implementation",
+                    "text": "terraform/main.tf"
+                  },
+                  {
+                    "href": "../terraform/gap_remediations.tf",
+                    "rel": "implementation",
+                    "text": "terraform/gap_remediations.tf"
+                  },
+                  {
+                    "href": "../policy/gap06_lambda_resilience.rego",
+                    "rel": "policy",
+                    "text": "policy/gap06_lambda_resilience.rego"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Partial: the records exist; the regular review procedure (who reviews, how often, how findings are tracked) is an organizational process not implemented in this repository. GAPS.md names no HIPAA control for GAP-06; this mapping is the project's own, on the basis that silent loss of failed PHI writes would defeat activity review."
+              },
+              {
+                "uuid": "ab97cc06-ea9d-5ff3-93d6-c83c16497673",
+                "control-id": "hipaa-164.312.c.1",
+                "description": "ePHI and the records about it are protected from improper alteration or destruction. Versioning preserves prior copies of PHI objects. CloudTrail log file validation produces signed digests that detect altered or deleted log files. The evidence vault uses S3 Object Lock, so stored evidence cannot be overwritten or deleted during its retention period. Each pipeline run's evidence bundle (plan, policy results, apply log, outputs, SHA-256 manifest) is signed with Cosign keyless signing bound to this repository's workflow identity and verified before upload; any modified byte fails verification.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "pipeline",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_versioning.uploads",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_object_lock_configuration.evidence_vault",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/grc_baseline.tf",
+                    "rel": "implementation",
+                    "text": "terraform/grc_baseline.tf"
+                  },
+                  {
+                    "href": "../.github/workflows/pipeline.yml",
+                    "rel": "implementation",
+                    "text": ".github/workflows/pipeline.yml"
+                  },
+                  {
+                    "href": "../scripts/build-evidence.sh",
+                    "rel": "implementation",
+                    "text": "scripts/build-evidence.sh"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ]
+              },
+              {
+                "uuid": "953650af-ffc3-5c8e-bc65-c1d799d8a349",
+                "control-id": "hipaa-164.316.b.2.i",
+                "description": "Compliance evidence is retained in a write-once evidence vault (S3 Object Lock). Retention mode and period are Terraform variables (evidence_lock_mode, evidence_retention_days).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "terraform",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_object_lock_configuration.evidence_vault",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../terraform/grc_baseline.tf",
+                    "rel": "implementation",
+                    "text": "terraform/grc_baseline.tf"
+                  },
+                  {
+                    "href": "../terraform/variables.tf",
+                    "rel": "implementation",
+                    "text": "terraform/variables.tf"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Partial by design for the sandbox: GOVERNANCE mode with 1-day retention so the environment can be torn down. Production values are COMPLIANCE mode and 2190 days (6 years), which meets the time limit and prevents deletion by any user, including the account root."
+              },
+              {
+                "uuid": "02c2e8b3-af59-5255-80e7-76e0b2e1631d",
+                "control-id": "hipaa-164.312.d",
+                "description": "Entity authentication is implemented for the delivery pipeline: GitHub Actions authenticates to AWS with OIDC, and the trust policy matches GitHub's immutable subject (owner and repository IDs), so a renamed or recreated repository cannot assume the roles. Evidence signatures bind each bundle to the workflow identity that produced it.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "enforcement-layer",
+                    "value": "process",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "../WORKLOAD.md",
+                    "rel": "implementation",
+                    "text": "WORKLOAD.md"
+                  }
+                ],
+                "responsible-roles": [
+                  {
+                    "role-id": "provider",
+                    "party-uuids": [
+                      "207b7bb3-689a-5c9d-a3cb-cf98fb0523ed"
+                    ]
+                  }
+                ],
+                "remarks": "Planned: the intake API itself does not authenticate callers. API authentication is explicitly out of scope for the capstone workload (WORKLOAD.md). The planned implementation is a JWT authorizer (e.g. Amazon Cognito) on the HTTP API route. Until then, any caller who knows the URL can submit intake records; they cannot read PHI back."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "0e56ccc2-2b3b-55fe-938c-b0920d0bf2f7",
+          "title": "HIPAA Security Rule (subset) OSCAL catalog",
+          "rlinks": [
+            {
+              "href": "catalog/hipaa-security-rule-sp800-66r2.json",
+              "media-type": "application/oscal.catalog+json"
+            }
+          ]
+        },
+        {
+          "uuid": "46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+          "title": "NIST SP 800-66 Rev. 2",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/pubs/sp/800/66/r2/final"
+            }
+          ]
+        },
+        {
+          "uuid": "d41fd001-b46b-57ab-89e7-7fc446cee352",
+          "title": "Starter gap register (GAPS.md)",
+          "rlinks": [
+            {
+              "href": "../GAPS.md",
+              "media-type": "text/markdown"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

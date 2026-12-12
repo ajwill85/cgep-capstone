@@ -1,4 +1,4 @@
-.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter bootstrap migrate-state gh-vars
+.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter bootstrap migrate-state gh-vars oscal oscal-check
 
 # Set AWS_PROFILE in your shell before running, or pass on the command line:
 #   make deploy AWS_PROFILE=my-sandbox
@@ -42,6 +42,13 @@ policy-test: ## Offline unit tests for the policies (no AWS needed)
 
 policy-starter: ## Prove the suite catches all 8 gaps in the original starter
 	@$(CREDS) && ./scripts/check-starter.sh
+
+oscal: ## Regenerate the OSCAL catalog + component definition and the traceability matrix
+	python3 -I scripts/generate_oscal.py
+	python3 -I scripts/check_oscal_trace.py
+
+oscal-check: ## Schema-validate OSCAL and verify the gap -> policy -> OSCAL -> catalog trace
+	./scripts/validate-oscal.sh
 
 ######################################################################
 # Layer 3 pipeline setup (run once, in this order)

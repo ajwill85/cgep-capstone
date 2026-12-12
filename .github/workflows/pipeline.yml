@@ -36,7 +36,7 @@ env:
 
 jobs:
   policy-unit-tests:
-    name: Policy unit tests
+    name: Policy unit tests + OSCAL trace
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +45,9 @@ jobs:
           version: ${{ env.OPA_VERSION }}
       - run: opa check --strict policy/
       - run: opa test policy/ -v
+      # Layer 4: OSCAL is current, schema-valid, and traces every gap to its
+      # policy and catalog control. Runs before plan, so a broken trace blocks apply.
+      - run: ./scripts/validate-oscal.sh
 
   plan:
     name: Plan + Conftest gate

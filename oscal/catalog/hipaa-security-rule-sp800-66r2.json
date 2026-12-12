@@ -1,0 +1,552 @@
+{
+  "catalog": {
+    "uuid": "8e090fad-ab29-5922-a898-0ab208893b22",
+    "metadata": {
+      "title": "HIPAA Security Rule (subset) — derived from NIST SP 800-66 Rev. 2",
+      "last-modified": "2026-12-12T00:00:00Z",
+      "version": "1.0.0",
+      "oscal-version": "1.1.3",
+      "props": [
+        {
+          "name": "catalog-basis",
+          "value": "NIST SP 800-66 Rev. 2",
+          "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+        }
+      ],
+      "remarks": "NIST does not publish an OSCAL catalog for the HIPAA Security Rule. This catalog encodes the standards and implementation specifications of 45 CFR Part 164 Subpart C that apply to the Acme Health Patient Intake API, organized and cross-referenced per NIST SP 800-66 Rev. 2. Control IDs are OSCAL tokens; the regulatory citation is the `label` prop of each control. It is a subset, not the full rule."
+    },
+    "groups": [
+      {
+        "id": "administrative",
+        "class": "hipaa-safeguard-category",
+        "title": "Administrative Safeguards (45 CFR 164.308)",
+        "controls": [
+          {
+            "id": "hipaa-164.308.a.1",
+            "class": "hipaa-standard",
+            "title": "Security Management Process",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.308(a)(1)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.1.1",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.308(a)(1)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.1.1"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.308.a.1_smt",
+                "name": "statement",
+                "prose": "Implement policies and procedures to prevent, detect, contain, and correct security violations."
+              }
+            ],
+            "controls": [
+              {
+                "id": "hipaa-164.308.a.1.ii.d",
+                "class": "hipaa-required",
+                "title": "Information System Activity Review",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "164.308(a)(1)(ii)(D)"
+                  },
+                  {
+                    "name": "implementation-specification",
+                    "value": "Required",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "sp800-66r2-section",
+                    "value": "5.1.1 (Key Activity 5.1.1.7)",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                    "rel": "reference",
+                    "text": "45 CFR 164.308(a)(1)(ii)(D)"
+                  },
+                  {
+                    "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                    "rel": "reference",
+                    "text": "NIST SP 800-66 Rev. 2, Section 5.1.1 (Key Activity 5.1.1.7)"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "hipaa-164.308.a.1.ii.d_smt",
+                    "name": "statement",
+                    "prose": "Implement procedures to regularly review records of information system activity, such as audit logs, access reports, and security incident tracking reports."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "hipaa-164.308.a.7",
+            "class": "hipaa-standard",
+            "title": "Contingency Plan",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.308(a)(7)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.1.7",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.308(a)(7)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.1.7"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.308.a.7_smt",
+                "name": "statement",
+                "prose": "Establish (and implement as needed) policies and procedures for responding to an emergency or other occurrence (for example, fire, vandalism, system failure, and natural disaster) that damages systems that contain electronic protected health information."
+              }
+            ],
+            "controls": [
+              {
+                "id": "hipaa-164.308.a.7.ii.a",
+                "class": "hipaa-required",
+                "title": "Data Backup Plan",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "164.308(a)(7)(ii)(A)"
+                  },
+                  {
+                    "name": "implementation-specification",
+                    "value": "Required",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "sp800-66r2-section",
+                    "value": "5.1.7",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                    "rel": "reference",
+                    "text": "45 CFR 164.308(a)(7)(ii)(A)"
+                  },
+                  {
+                    "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                    "rel": "reference",
+                    "text": "NIST SP 800-66 Rev. 2, Section 5.1.7"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "hipaa-164.308.a.7.ii.a_smt",
+                    "name": "statement",
+                    "prose": "Establish and implement procedures to create and maintain retrievable exact copies of electronic protected health information."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "technical",
+        "class": "hipaa-safeguard-category",
+        "title": "Technical Safeguards (45 CFR 164.312)",
+        "controls": [
+          {
+            "id": "hipaa-164.312.a.1",
+            "class": "hipaa-standard",
+            "title": "Access Control",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.312(a)(1)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.3.1",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.312(a)(1)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.3.1"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.312.a.1_smt",
+                "name": "statement",
+                "prose": "Implement technical policies and procedures for electronic information systems that maintain electronic protected health information to allow access only to those persons or software programs that have been granted access rights as specified in § 164.308(a)(4)."
+              }
+            ],
+            "controls": [
+              {
+                "id": "hipaa-164.312.a.2.iv",
+                "class": "hipaa-addressable",
+                "title": "Encryption and Decryption",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "164.312(a)(2)(iv)"
+                  },
+                  {
+                    "name": "implementation-specification",
+                    "value": "Addressable",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "sp800-66r2-section",
+                    "value": "5.3.1",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                    "rel": "reference",
+                    "text": "45 CFR 164.312(a)(2)(iv)"
+                  },
+                  {
+                    "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                    "rel": "reference",
+                    "text": "NIST SP 800-66 Rev. 2, Section 5.3.1"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "hipaa-164.312.a.2.iv_smt",
+                    "name": "statement",
+                    "prose": "Implement a mechanism to encrypt and decrypt electronic protected health information."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "hipaa-164.312.b",
+            "class": "hipaa-standard",
+            "title": "Audit Controls",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.312(b)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.3.2",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.312(b)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.3.2"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.312.b_smt",
+                "name": "statement",
+                "prose": "Implement hardware, software, and/or procedural mechanisms that record and examine activity in information systems that contain or use electronic protected health information."
+              }
+            ]
+          },
+          {
+            "id": "hipaa-164.312.c.1",
+            "class": "hipaa-standard",
+            "title": "Integrity",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.312(c)(1)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.3.3",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.312(c)(1)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.3.3"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.312.c.1_smt",
+                "name": "statement",
+                "prose": "Implement policies and procedures to protect electronic protected health information from improper alteration or destruction."
+              }
+            ]
+          },
+          {
+            "id": "hipaa-164.312.d",
+            "class": "hipaa-standard",
+            "title": "Person or Entity Authentication",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.312(d)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.3.4",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.312(d)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.3.4"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.312.d_smt",
+                "name": "statement",
+                "prose": "Implement procedures to verify that a person or entity seeking access to electronic protected health information is the one claimed."
+              }
+            ]
+          },
+          {
+            "id": "hipaa-164.312.e.1",
+            "class": "hipaa-standard",
+            "title": "Transmission Security",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.312(e)(1)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.3.5",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.312(e)(1)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.3.5"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.312.e.1_smt",
+                "name": "statement",
+                "prose": "Implement technical security measures to guard against unauthorized access to electronic protected health information that is being transmitted over an electronic communications network."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "documentation",
+        "class": "hipaa-safeguard-category",
+        "title": "Policies, Procedures and Documentation Requirements (45 CFR 164.316)",
+        "controls": [
+          {
+            "id": "hipaa-164.316.b.1",
+            "class": "hipaa-standard",
+            "title": "Documentation",
+            "props": [
+              {
+                "name": "label",
+                "value": "164.316(b)(1)"
+              },
+              {
+                "name": "implementation-specification",
+                "value": "Standard",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              },
+              {
+                "name": "sp800-66r2-section",
+                "value": "5.5",
+                "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+              }
+            ],
+            "links": [
+              {
+                "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                "rel": "reference",
+                "text": "45 CFR 164.316(b)(1)"
+              },
+              {
+                "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                "rel": "reference",
+                "text": "NIST SP 800-66 Rev. 2, Section 5.5"
+              }
+            ],
+            "parts": [
+              {
+                "id": "hipaa-164.316.b.1_smt",
+                "name": "statement",
+                "prose": "Maintain the policies and procedures implemented to comply with this subpart in written (which may be electronic) form; and if an action, activity or assessment is required by this subpart to be documented, maintain a written (which may be electronic) record of the action, activity, or assessment."
+              }
+            ],
+            "controls": [
+              {
+                "id": "hipaa-164.316.b.2.i",
+                "class": "hipaa-required",
+                "title": "Time Limit",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "164.316(b)(2)(i)"
+                  },
+                  {
+                    "name": "implementation-specification",
+                    "value": "Required",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  },
+                  {
+                    "name": "sp800-66r2-section",
+                    "value": "5.5",
+                    "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8f84981e-3291-5657-979d-bb0e7538a3f9",
+                    "rel": "reference",
+                    "text": "45 CFR 164.316(b)(2)(i)"
+                  },
+                  {
+                    "href": "#46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+                    "rel": "reference",
+                    "text": "NIST SP 800-66 Rev. 2, Section 5.5"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "hipaa-164.316.b.2.i_smt",
+                    "name": "statement",
+                    "prose": "Retain the documentation required by paragraph (b)(1) of this section for 6 years from the date of its creation or the date when it last was in effect, whichever is later."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "8f84981e-3291-5657-979d-bb0e7538a3f9",
+          "title": "45 CFR Part 164 Subpart C — Security Standards for the Protection of ePHI",
+          "rlinks": [
+            {
+              "href": "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C"
+            }
+          ]
+        },
+        {
+          "uuid": "46e67d45-6fb2-5ddf-8209-0b3931488e8f",
+          "title": "NIST SP 800-66 Rev. 2 — Implementing the HIPAA Security Rule: A Cybersecurity Resource Guide",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/pubs/sp/800/66/r2/final"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
