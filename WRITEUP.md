@@ -111,9 +111,18 @@ Appending a single byte to the tarball makes check 1 and check 2 fail. That's th
 
 | What | Link |
 |---|---|
-| Green PR: governed changes pass the gate and merge | _filled in after merge_ |
-| Evidence run on `main` (CHAIN INTACT) | _filled in after merge_ |
-| Red PR: GAP-07 re-introduced, blocked by Policy check | _filled in after merge_ |
+| Green PR: governed changes pass the gate and merge | [#1](https://github.com/ajwill85/cgep-capstone/pull/1), PR run [49032586992](https://github.com/ajwill85/cgep-capstone/actions/runs/49032586992) |
+| Evidence run on `main` (CHAIN INTACT) | [49032761492](https://github.com/ajwill85/cgep-capstone/actions/runs/49032761492), commit `df48114`, receipt [evidence/receipts/49032761492.json](evidence/receipts/49032761492.json) |
+| Red PR: GAP-07 re-introduced, blocked by Policy check | [#2](https://github.com/ajwill85/cgep-capstone/pull/2), run [49032988348](https://github.com/ajwill85/cgep-capstone/actions/runs/49032988348): `FAIL ... gap07_iam_least_privilege ... allows wildcard action "dynamodb:*"`, merge `BLOCKED` |
+
+`make verify RUN_ID=49032761492` output:
+
+```
+1. integrity     OK  sha256 c4d8263ebb68cecd38c4db0412f8074eb13e1a26c50c99ee4367fdf4954d00c2
+2. authenticity  OK  signed by grc-gate.yml@refs/heads/main, logged in Rekor
+3. preservation  OK  Object Lock GOVERNANCE until 2026-12-26T22:12:37Z
+CHAIN INTACT for run 49032761492
+```
 
 `main` is branch-protected: "Policy tests + OSCAL" and "Plan + Policy check" are required, so a red PR can't merge.
 
