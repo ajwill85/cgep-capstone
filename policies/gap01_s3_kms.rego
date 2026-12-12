@@ -10,6 +10,8 @@
 #   controls:
 #     - "164.312(a)(2)(iv)"
 #   severity: high
+#   remediation: >
+#     Add aws_s3_bucket_server_side_encryption_configuration for the bucket with sse_algorithm = "aws:kms" and kms_master_key_id set to a customer-managed key (e.g. aws_kms_key.phi.arn).
 package compliance.hipaa.gap01_s3_kms
 
 import rego.v1

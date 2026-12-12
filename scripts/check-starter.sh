@@ -22,7 +22,7 @@ terraform init -input=false >/dev/null
 terraform plan -input=false -lock=false -out=starter.tfplan >/dev/null
 terraform show -json starter.tfplan > starter.json
 
-RESULTS="$(conftest test starter.json -p "$REPO/policy" --all-namespaces --no-color || true)"
+RESULTS="$(conftest test starter.json -p "$REPO/policies" --all-namespaces --no-color || true)"
 echo "$RESULTS" | grep '^FAIL' || true
 
 missing=0

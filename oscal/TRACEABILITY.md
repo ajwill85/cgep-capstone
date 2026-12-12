@@ -5,15 +5,15 @@ starter gap → Rego policy → OSCAL implemented-requirement → catalog contro
 
 | Gap | Rego policy | Policy control | OSCAL control-id | Catalog control | Status |
 |---|---|---|---|---|---|
-| GAP-01 | `policy/gap01_s3_kms.rego` | 164.312(a)(2)(iv) | `hipaa-164.312.a.2.iv` | Encryption and Decryption | implemented |
-| GAP-02 | `policy/gap02_dynamodb_cmk.rego` | 164.312(a)(2)(iv) | `hipaa-164.312.a.2.iv` | Encryption and Decryption | implemented |
-| GAP-03 | `policy/gap03_s3_tls.rego` | 164.312(e)(1) | `hipaa-164.312.e.1` | Transmission Security | implemented |
-| GAP-04 | `policy/gap04_s3_versioning.rego` | 164.308(a)(7) | `hipaa-164.308.a.7` | Contingency Plan | partial |
-| GAP-04 | `policy/gap04_s3_versioning.rego` | 164.308(a)(7)(ii)(A) | `hipaa-164.308.a.7.ii.a` | Data Backup Plan | implemented |
-| GAP-05 | `policy/gap05_lambda_vpc.rego` | 164.312(e)(1) | `hipaa-164.312.e.1` | Transmission Security | implemented |
-| GAP-06 | `policy/gap06_lambda_resilience.rego` | 164.308(a)(1)(ii)(D) | `hipaa-164.308.a.1.ii.d` | Information System Activity Review | partial |
-| GAP-07 | `policy/gap07_iam_least_privilege.rego` | 164.312(a)(1) | `hipaa-164.312.a.1` | Access Control | implemented |
-| GAP-08 | `policy/gap08_api_logging.rego` | 164.312(b) | `hipaa-164.312.b` | Audit Controls | implemented |
+| GAP-01 | `policies/gap01_s3_kms.rego` | 164.312(a)(2)(iv) | `hipaa-164.312.a.2.iv` | Encryption and Decryption | implemented |
+| GAP-02 | `policies/gap02_dynamodb_cmk.rego` | 164.312(a)(2)(iv) | `hipaa-164.312.a.2.iv` | Encryption and Decryption | implemented |
+| GAP-03 | `policies/gap03_s3_tls.rego` | 164.312(e)(1) | `hipaa-164.312.e.1` | Transmission Security | implemented |
+| GAP-04 | `policies/gap04_s3_versioning.rego` | 164.308(a)(7) | `hipaa-164.308.a.7` | Contingency Plan | partial |
+| GAP-04 | `policies/gap04_s3_versioning.rego` | 164.308(a)(7)(ii)(A) | `hipaa-164.308.a.7.ii.a` | Data Backup Plan | implemented |
+| GAP-05 | `policies/gap05_lambda_vpc.rego` | 164.312(e)(1) | `hipaa-164.312.e.1` | Transmission Security | implemented |
+| GAP-06 | `policies/gap06_lambda_resilience.rego` | 164.308(a)(1)(ii)(D) | `hipaa-164.308.a.1.ii.d` | Information System Activity Review | partial |
+| GAP-07 | `policies/gap07_iam_least_privilege.rego` | 164.312(a)(1) | `hipaa-164.312.a.1` | Access Control | implemented |
+| GAP-08 | `policies/gap08_api_logging.rego` | 164.312(b) | `hipaa-164.312.b` | Audit Controls | implemented |
 
 ## Controls implemented without a starter gap
 

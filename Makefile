@@ -1,4 +1,4 @@
-.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter bootstrap migrate-state gh-vars oscal oscal-check
+.PHONY: deploy plan test destroy fmt creds policy policy-test policy-starter bootstrap migrate-state gh-vars oscal oscal-check verify receipt
 
 # Set AWS_PROFILE in your shell before running, or pass on the command line:
 #   make deploy AWS_PROFILE=my-sandbox
@@ -35,10 +35,10 @@ policy: ## Plan, export plan JSON, and run the Rego policy suite (Layer 2 gate)
 	@mkdir -p build && $(CREDS) && cd terraform && terraform init -input=false >/dev/null && \
 		terraform plan -input=false -out=../build/tfplan >/dev/null && \
 		terraform show -json ../build/tfplan > ../build/plan.json
-	conftest test build/plan.json -p policy --all-namespaces
+	./scripts/policy-gate.sh build/plan.json build/conftest.json
 
 policy-test: ## Offline unit tests for the policies (no AWS needed)
-	opa test policy/ -v
+	opa test ./policies -v
 
 policy-starter: ## Prove the suite catches all 8 gaps in the original starter
 	@$(CREDS) && ./scripts/check-starter.sh
@@ -47,8 +47,18 @@ oscal: ## Regenerate the OSCAL catalog + component definition and the traceabili
 	python3 -I scripts/generate_oscal.py
 	python3 -I scripts/check_oscal_trace.py
 
-oscal-check: ## Schema-validate OSCAL and verify the gap -> policy -> OSCAL -> catalog trace
+oscal-check: ## trestle + schema-validate OSCAL and verify the gap -> policy -> OSCAL -> catalog trace
 	./scripts/validate-oscal.sh
+
+verify: ## Verify a pipeline run's evidence chain: make verify RUN_ID=<id>  (prints CHAIN INTACT)
+	@test -n "$(RUN_ID)" || { echo "usage: make verify RUN_ID=<github-run-id>"; exit 2; }
+	@$(CREDS) && ./scripts/verify-evidence.sh $(RUN_ID)
+
+receipt: ## Save a run's vault receipt to evidence/receipts/ (then: make oscal, commit)
+	@test -n "$(RUN_ID)" || { echo "usage: make receipt RUN_ID=<github-run-id>"; exit 2; }
+	@mkdir -p evidence/receipts && $(CREDS) && aws s3 cp --only-show-errors \
+		"s3://$$(terraform -chdir=terraform output -raw evidence_vault_bucket)/runs/$(RUN_ID)/receipt.json" \
+		evidence/receipts/$(RUN_ID).json && cat evidence/receipts/$(RUN_ID).json
 
 ######################################################################
 # Layer 3 pipeline setup (run once, in this order)

@@ -11,6 +11,8 @@
 #   controls:
 #     - "164.312(a)(1)"
 #   severity: high
+#   remediation: >
+#     Replace wildcard actions with the exact API calls the workload makes (e.g. dynamodb:PutItem, s3:PutObject) scoped to specific resource ARNs; remove NotAction allows and broad managed policies.
 package compliance.hipaa.gap07_iam_least_privilege
 
 import rego.v1

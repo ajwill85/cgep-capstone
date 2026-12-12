@@ -10,6 +10,8 @@
 #   controls:
 #     - "164.312(b)"
 #   severity: high
+#   remediation: >
+#     Add access_log_settings with destination_arn pointing at a KMS-encrypted CloudWatch log group, and default_route_settings with throttling_burst_limit and throttling_rate_limit greater than 0.
 package compliance.hipaa.gap08_api_logging
 
 import rego.v1

@@ -12,8 +12,9 @@ crash.log
 # Lambda build
 terraform/lambda/handler.zip
 
-# Local
-evidence/
+# Evidence bundles live in the vault; only run receipts are committed.
+evidence/*
+!evidence/receipts/
 .DS_Store
 
 # Plan output (contains account IDs and ARNs)
