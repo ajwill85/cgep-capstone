@@ -63,7 +63,7 @@
         "control-implementations": [
           {
             "uuid": "a5e7c6d4-25bf-585c-8e79-09fbb9bedea0",
-            "source": "catalog/hipaa-security-rule-sp800-66r2.json",
+            "source": "../catalog/hipaa-security-rule-sp800-66r2.json",
             "description": "Implementation of the HIPAA Security Rule controls in the HIPAA (subset) catalog derived from NIST SP 800-66 Rev. 2.",
             "props": [
               {
@@ -95,12 +95,12 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap01_s3_kms.rego",
+                    "value": "policies/gap01_s3_kms.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap02_dynamodb_cmk.rego",
+                    "value": "policies/gap02_dynamodb_cmk.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -151,29 +151,29 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/grc_baseline.tf",
+                    "href": "../../terraform/grc_baseline.tf",
                     "rel": "implementation",
                     "text": "terraform/grc_baseline.tf"
                   },
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../policy/gap01_s3_kms.rego",
+                    "href": "../../policies/gap01_s3_kms.rego",
                     "rel": "policy",
-                    "text": "policy/gap01_s3_kms.rego"
+                    "text": "policies/gap01_s3_kms.rego"
                   },
                   {
-                    "href": "../policy/gap02_dynamodb_cmk.rego",
+                    "href": "../../policies/gap02_dynamodb_cmk.rego",
                     "rel": "policy",
-                    "text": "policy/gap02_dynamodb_cmk.rego"
+                    "text": "policies/gap02_dynamodb_cmk.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -208,12 +208,12 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap03_s3_tls.rego",
+                    "value": "policies/gap03_s3_tls.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap05_lambda_vpc.rego",
+                    "value": "policies/gap05_lambda_vpc.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -284,24 +284,24 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../policy/gap03_s3_tls.rego",
+                    "href": "../../policies/gap03_s3_tls.rego",
                     "rel": "policy",
-                    "text": "policy/gap03_s3_tls.rego"
+                    "text": "policies/gap03_s3_tls.rego"
                   },
                   {
-                    "href": "../policy/gap05_lambda_vpc.rego",
+                    "href": "../../policies/gap05_lambda_vpc.rego",
                     "rel": "policy",
-                    "text": "policy/gap05_lambda_vpc.rego"
+                    "text": "policies/gap05_lambda_vpc.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -330,7 +330,7 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap04_s3_versioning.rego",
+                    "value": "policies/gap04_s3_versioning.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -371,19 +371,19 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../policy/gap04_s3_versioning.rego",
+                    "href": "../../policies/gap04_s3_versioning.rego",
                     "rel": "policy",
-                    "text": "policy/gap04_s3_versioning.rego"
+                    "text": "policies/gap04_s3_versioning.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -413,7 +413,7 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap04_s3_versioning.rego",
+                    "value": "policies/gap04_s3_versioning.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -454,19 +454,19 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../policy/gap04_s3_versioning.rego",
+                    "href": "../../policies/gap04_s3_versioning.rego",
                     "rel": "policy",
-                    "text": "policy/gap04_s3_versioning.rego"
+                    "text": "policies/gap04_s3_versioning.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -496,7 +496,7 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap07_iam_least_privilege.rego",
+                    "value": "policies/gap07_iam_least_privilege.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -547,19 +547,19 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../bootstrap/main.tf",
+                    "href": "../../bootstrap/main.tf",
                     "rel": "implementation",
                     "text": "bootstrap/main.tf"
                   },
                   {
-                    "href": "../policy/gap07_iam_least_privilege.rego",
+                    "href": "../../policies/gap07_iam_least_privilege.rego",
                     "rel": "policy",
-                    "text": "policy/gap07_iam_least_privilege.rego"
+                    "text": "policies/gap07_iam_least_privilege.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -575,7 +575,7 @@
               {
                 "uuid": "83b4abbd-ba0c-560c-9940-67b4280818ce",
                 "control-id": "hipaa-164.312.b",
-                "description": "Activity in systems containing ePHI is recorded. GAP-08: the API stage writes structured access logs (request ID, source IP, route, status, latency) to a KMS-encrypted CloudWatch log group retained for 365 days, and default-route throttling is set. A multi-region CloudTrail trail records management events plus data events for every object operation on the uploads bucket and every item operation on the submissions table, so each PHI access is attributable. Trail logs are encrypted with the audit key and delivered to the Object Lock evidence vault with log file validation. Rego policy gap08 fails plans that remove access logging or throttling.",
+                "description": "Activity in systems containing ePHI is recorded. GAP-08: the API stage writes structured access logs (request ID, source IP, route, status, latency) to a KMS-encrypted CloudWatch log group retained for 365 days, and default-route throttling is set. A multi-region CloudTrail trail records management events plus data events for every object operation on the uploads bucket and every item operation on the submissions table, so each PHI access is attributable. Trail logs are encrypted with the audit key and delivered, with log file validation, to a dedicated versioned bucket (aws_s3_bucket.cloudtrail_logs) separate from the evidence vault. Rego policy gap08 fails plans that remove access logging or throttling.",
                 "props": [
                   {
                     "name": "implementation-status",
@@ -589,7 +589,7 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap08_api_logging.rego",
+                    "value": "policies/gap08_api_logging.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -629,7 +629,7 @@
                   },
                   {
                     "name": "terraform-resource",
-                    "value": "aws_s3_bucket.evidence_vault",
+                    "value": "aws_s3_bucket.cloudtrail_logs",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -645,24 +645,29 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../terraform/grc_baseline.tf",
+                    "href": "../../terraform/grc_baseline.tf",
                     "rel": "implementation",
                     "text": "terraform/grc_baseline.tf"
                   },
                   {
-                    "href": "../policy/gap08_api_logging.rego",
+                    "href": "../../policies/gap08_api_logging.rego",
                     "rel": "policy",
-                    "text": "policy/gap08_api_logging.rego"
+                    "text": "policies/gap08_api_logging.rego"
+                  },
+                  {
+                    "href": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html",
+                    "rel": "reference",
+                    "text": "AWS: Choose between REST APIs and HTTP APIs (WAF support)"
                   }
                 ],
                 "responsible-roles": [
@@ -673,7 +678,7 @@
                     ]
                   }
                 ],
-                "remarks": "AWS WAF cannot be associated with API Gateway HTTP APIs (v2), so the WAF element of GAP-08 is not implemented. Compensating controls: route throttling, Lambda reserved concurrency, and access logs. Fronting the API with CloudFront plus WAF, or moving to a REST API, would close this residual risk."
+                "remarks": "AWS WAF cannot be associated with API Gateway HTTP APIs (v2), so the WAF element of GAP-08 is not implemented. AWS lists WAF as supported for REST APIs only, because HTTP APIs are designed with minimal features for a lower price (https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html). Compensating controls: route throttling, Lambda reserved concurrency, and access logs. Fronting the API with CloudFront plus WAF, or moving to a REST API, would close this residual risk."
               },
               {
                 "uuid": "7da43a86-074a-531d-82bf-33d3f458588f",
@@ -692,7 +697,7 @@
                   },
                   {
                     "name": "rego-policy",
-                    "value": "policy/gap06_lambda_resilience.rego",
+                    "value": "policies/gap06_lambda_resilience.rego",
                     "ns": "https://github.com/ajwill85/cgep-capstone/ns/oscal"
                   },
                   {
@@ -738,19 +743,19 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/main.tf",
+                    "href": "../../terraform/main.tf",
                     "rel": "implementation",
                     "text": "terraform/main.tf"
                   },
                   {
-                    "href": "../terraform/gap_remediations.tf",
+                    "href": "../../terraform/gap_remediations.tf",
                     "rel": "implementation",
                     "text": "terraform/gap_remediations.tf"
                   },
                   {
-                    "href": "../policy/gap06_lambda_resilience.rego",
+                    "href": "../../policies/gap06_lambda_resilience.rego",
                     "rel": "policy",
-                    "text": "policy/gap06_lambda_resilience.rego"
+                    "text": "policies/gap06_lambda_resilience.rego"
                   }
                 ],
                 "responsible-roles": [
@@ -766,7 +771,7 @@
               {
                 "uuid": "ab97cc06-ea9d-5ff3-93d6-c83c16497673",
                 "control-id": "hipaa-164.312.c.1",
-                "description": "ePHI and the records about it are protected from improper alteration or destruction. Versioning preserves prior copies of PHI objects. CloudTrail log file validation produces signed digests that detect altered or deleted log files. The evidence vault uses S3 Object Lock, so stored evidence cannot be overwritten or deleted during its retention period. Each pipeline run's evidence bundle (plan, policy results, apply log, outputs, SHA-256 manifest) is signed with Cosign keyless signing bound to this repository's workflow identity and verified before upload; any modified byte fails verification.",
+                "description": "ePHI and the records about it are protected from improper alteration or destruction. Versioning preserves prior copies of PHI objects. CloudTrail log file validation produces signed digests that detect altered or deleted log files. The evidence vault uses S3 Object Lock, so stored evidence cannot be overwritten or deleted during its retention period. Each pipeline run's evidence bundle (plan, policy results, apply log, outputs, SHA-256 manifest) is hashed, signed with Cosign keyless signing bound to this repository's grc-gate.yml workflow (recorded in the public Rekor log), and stored under runs/<run_id>/ with its .sha256, .sig.bundle and receipt.json. scripts/verify-evidence.sh re-checks integrity, authenticity and retention and prints CHAIN INTACT; any modified byte fails verification.",
                 "props": [
                   {
                     "name": "implementation-status",
@@ -801,19 +806,24 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/grc_baseline.tf",
+                    "href": "../../terraform/grc_baseline.tf",
                     "rel": "implementation",
                     "text": "terraform/grc_baseline.tf"
                   },
                   {
-                    "href": "../.github/workflows/pipeline.yml",
+                    "href": "../../.github/workflows/grc-gate.yml",
                     "rel": "implementation",
-                    "text": ".github/workflows/pipeline.yml"
+                    "text": ".github/workflows/grc-gate.yml"
                   },
                   {
-                    "href": "../scripts/build-evidence.sh",
+                    "href": "../../scripts/capture-evidence.sh",
                     "rel": "implementation",
-                    "text": "scripts/build-evidence.sh"
+                    "text": "scripts/capture-evidence.sh"
+                  },
+                  {
+                    "href": "../../scripts/verify-evidence.sh",
+                    "rel": "implementation",
+                    "text": "scripts/verify-evidence.sh"
                   }
                 ],
                 "responsible-roles": [
@@ -848,12 +858,12 @@
                 ],
                 "links": [
                   {
-                    "href": "../terraform/grc_baseline.tf",
+                    "href": "../../terraform/grc_baseline.tf",
                     "rel": "implementation",
                     "text": "terraform/grc_baseline.tf"
                   },
                   {
-                    "href": "../terraform/variables.tf",
+                    "href": "../../terraform/variables.tf",
                     "rel": "implementation",
                     "text": "terraform/variables.tf"
                   }
@@ -866,7 +876,7 @@
                     ]
                   }
                 ],
-                "remarks": "Partial by design for the sandbox: GOVERNANCE mode with 1-day retention so the environment can be torn down. Production values are COMPLIANCE mode and 2190 days (6 years), which meets the time limit and prevents deletion by any user, including the account root."
+                "remarks": "Partial by design for the sandbox: GOVERNANCE mode with 14-day retention, long enough to keep evidence locked through review while still allowing teardown afterwards. Production values are COMPLIANCE mode and 2190 days (6 years), which meets the time limit and prevents deletion by any user, including the account root."
               },
               {
                 "uuid": "02c2e8b3-af59-5255-80e7-76e0b2e1631d",
@@ -886,7 +896,7 @@
                 ],
                 "links": [
                   {
-                    "href": "../WORKLOAD.md",
+                    "href": "../../WORKLOAD.md",
                     "rel": "implementation",
                     "text": "WORKLOAD.md"
                   }
@@ -913,7 +923,7 @@
           "title": "HIPAA Security Rule (subset) OSCAL catalog",
           "rlinks": [
             {
-              "href": "catalog/hipaa-security-rule-sp800-66r2.json",
+              "href": "../catalog/hipaa-security-rule-sp800-66r2.json",
               "media-type": "application/oscal.catalog+json"
             }
           ]
@@ -932,7 +942,7 @@
           "title": "Starter gap register (GAPS.md)",
           "rlinks": [
             {
-              "href": "../GAPS.md",
+              "href": "../../GAPS.md",
               "media-type": "text/markdown"
             }
           ]

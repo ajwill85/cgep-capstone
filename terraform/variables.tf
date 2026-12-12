@@ -20,8 +20,8 @@ variable "evidence_lock_mode" {
 
 variable "evidence_retention_days" {
   type        = number
-  description = "Default Object Lock retention for evidence. Production: 2190 (6 years, HIPAA 164.316(b)(2))."
-  default     = 1
+  description = "Default Object Lock retention for evidence. 14 days keeps bundles locked through grading. Production: 2190 (6 years, HIPAA 164.316(b)(2))."
+  default     = 14
 }
 
 variable "evidence_force_destroy" {

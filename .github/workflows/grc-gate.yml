@@ -1,6 +1,12 @@
-# Layer 3 — Evidence pipeline
+# Layer 3 — GRC gate: the evidence pipeline
 #
-#   plan  →  Conftest gate  →  apply (main only)  →  Cosign sign  →  upload to vault
+#   Plan → Policy check → Apply (on merge to main) → Sign → Upload
+#
+# Pull requests run Plan + Policy check; branch protection makes the policy
+# check a required status, so a PR that fails it cannot merge. A merge to
+# main re-plans, re-checks, then applies that exact gated plan, signs the
+# evidence bundle and uploads it to the Object Lock vault under
+# runs/<run_id>/. Verify any run with: scripts/verify-evidence.sh <run_id>
 #
 # - AWS access is GitHub OIDC only; no long-lived keys are stored in GitHub.
 # - Apply uses the exact plan file that passed the policy gate.
@@ -10,7 +16,7 @@
 #   short-lived artifacts and the private evidence vault.
 #
 # Third-party actions are pinned to full commit SHAs (supply-chain control).
-name: pipeline
+name: grc-gate
 
 on:
   pull_request:
@@ -31,26 +37,33 @@ env:
   TF_VERSION: 1.16.0
   CONFTEST_VERSION: 0.71.1
   OPA_VERSION: 1.23.2
+  TRESTLE_VERSION: 5.2.2
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
 
 jobs:
   policy-unit-tests:
-    name: Policy unit tests + OSCAL trace
+    name: Policy tests + OSCAL
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
         with:
           version: ${{ env.OPA_VERSION }}
-      - run: opa check --strict policy/
-      - run: opa test policy/ -v
-      # Layer 4: OSCAL is current, schema-valid, and traces every gap to its
-      # policy and catalog control. Runs before plan, so a broken trace blocks apply.
+      - run: opa check --strict policies/
+      - run: opa test ./policies -v
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install compliance-trestle
+        run: pip install --quiet "compliance-trestle==${TRESTLE_VERSION}"
+      # Layer 4: OSCAL is current, trestle- and schema-valid, and traces every
+      # gap to its policy and catalog control. Runs before plan, so a broken
+      # trace blocks apply.
       - run: ./scripts/validate-oscal.sh
 
   plan:
-    name: Plan + Conftest gate
+    name: Plan + Policy check
     needs: policy-unit-tests
     runs-on: ubuntu-latest
     permissions:
@@ -91,7 +104,7 @@ jobs:
           terraform init
           terraform validate -no-color
 
-      - name: Terraform plan
+      - name: Plan
         working-directory: terraform
         run: |
           mkdir -p ../build
@@ -100,13 +113,8 @@ jobs:
           terraform show -json ../build/tfplan > ../build/plan.json
           grep -E '^(Plan:|No changes)' ../build/plan.txt || true
 
-      - name: Conftest gate
-        run: |
-          set -o pipefail
-          conftest test build/plan.json -p policy --all-namespaces --output json > build/conftest.json || status=$?
-          # Messages carry resource addresses only, not values, so they are safe to log.
-          conftest test build/plan.json -p policy --all-namespaces --no-color || true
-          exit "${status:-0}"
+      - name: Policy check
+        run: ./scripts/policy-gate.sh build/plan.json build/conftest.json
 
       - name: Upload plan bundle
         if: always()
@@ -122,7 +130,7 @@ jobs:
             terraform/lambda/handler.zip
 
   apply:
-    name: Apply + sign + vault
+    name: Apply + Sign + Upload
     needs: plan
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -153,7 +161,7 @@ jobs:
       - name: Configure remote state
         run: ./scripts/write-backend.sh "${{ vars.TF_STATE_BUCKET }}" "${AWS_REGION}"
 
-      - name: Terraform apply (gated plan)
+      - name: Apply
         working-directory: terraform
         run: |
           terraform init
@@ -163,25 +171,55 @@ jobs:
 
       - name: Assemble evidence bundle
         id: bundle
-        run: ./scripts/build-evidence.sh build evidence
+        run: ./scripts/capture-evidence.sh build evidence
 
-      - name: Sign evidence (Cosign keyless)
+      - name: Sign
         run: |
-          cosign sign-blob --yes \
-            --bundle "evidence/${{ steps.bundle.outputs.name }}.sigstore.json" \
-            "evidence/${{ steps.bundle.outputs.name }}.tar.gz"
-
-      - name: Verify signature before upload
-        run: |
-          cosign verify-blob \
-            --bundle "evidence/${{ steps.bundle.outputs.name }}.sigstore.json" \
+          B="evidence/${{ steps.bundle.outputs.bundle }}"
+          # Keyless: Fulcio issues a short-lived cert for this workflow's OIDC
+          # identity; the signature is recorded in the public Rekor log.
+          cosign sign-blob --yes --bundle "${B}.sig.bundle" "$B"
+          cosign verify-blob --bundle "${B}.sig.bundle" \
             --certificate-identity "https://github.com/${{ github.workflow_ref }}" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            "evidence/${{ steps.bundle.outputs.name }}.tar.gz"
+            "$B"
 
-      - name: Upload to evidence vault (Object Lock)
+      - name: Upload
+        id: upload
         run: |
           VAULT=$(jq -r '.evidence_vault_bucket.value' build/outputs.json)
-          DEST="s3://${VAULT}/evidence/$(date -u +%Y/%m/%d)/${{ github.run_id }}-${{ github.run_attempt }}/"
-          aws s3 cp evidence/ "$DEST" --recursive --only-show-errors
-          echo "Evidence stored under evidence/$(date -u +%Y/%m/%d)/${{ github.run_id }}-${{ github.run_attempt }}/"
+          B="${{ steps.bundle.outputs.bundle }}"
+          PREFIX="runs/${{ github.run_id }}"
+          for f in "$B" "$B.sha256" "$B.sig.bundle"; do
+            aws s3 cp "evidence/$f" "s3://${VAULT}/${PREFIX}/$f" --only-show-errors
+          done
+          RETAIN_UNTIL=$(aws s3api get-object-retention --bucket "$VAULT" --key "${PREFIX}/${B}" \
+            --query 'Retention.RetainUntilDate' --output text)
+          jq -n \
+            --arg run_id "${{ github.run_id }}" \
+            --arg run_url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --arg commit "${{ github.sha }}" \
+            --arg workflow "${{ github.workflow_ref }}" \
+            --arg vault "$VAULT" \
+            --arg prefix "$PREFIX" \
+            --arg bundle "$B" \
+            --arg sha256 "$(cat "evidence/$B.sha256")" \
+            --arg rekor_log_index "$(jq -r '.verificationMaterial.tlogEntries[0].logIndex // empty' "evidence/$B.sig.bundle")" \
+            --arg retain_until "$RETAIN_UNTIL" \
+            --arg uploaded_utc "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{run_id:$run_id, run_url:$run_url, commit:$commit, workflow:$workflow,
+              bundle_uri:("s3://"+$vault+"/"+$prefix+"/"+$bundle),
+              sha256:$sha256, signature_uri:("s3://"+$vault+"/"+$prefix+"/"+$bundle+".sig.bundle"),
+              rekor_log_index:$rekor_log_index, object_lock_retain_until:$retain_until,
+              uploaded_utc:$uploaded_utc}' > evidence/receipt.json
+          aws s3 cp evidence/receipt.json "s3://${VAULT}/${PREFIX}/receipt.json" --only-show-errors
+          cat evidence/receipt.json
+
+      # Public copy of the signed bundle for graders without vault access.
+      - name: Retain signed bundle as run artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-${{ github.run_id }}
+          retention-days: 90
+          if-no-files-found: error
+          path: evidence/

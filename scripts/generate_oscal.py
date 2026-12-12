@@ -9,10 +9,15 @@ Outputs (OSCAL 1.1.3 JSON):
       organized and cross-referenced per NIST SP 800-66 Rev. 2. Each control's
       `label` prop carries the regulatory citation, e.g. "164.312(a)(2)(iv)".
 
-  oscal/component-definition.json
+  oscal/components/component-definition.json
       How the governed Patient Intake API implements those controls. Every
       implemented-requirement names the starter gaps it closes, the Rego policy
-      that enforces it, and the Terraform resources that implement it.
+      that enforces it, the Terraform resources that implement it, and links to
+      the latest signed evidence bundle in the vault (from evidence/receipts/).
+
+  oscal/profiles/cge-p-minimum.json
+      A profile selecting, from the catalog, the controls the component
+      implements.
 
 UUIDs are derived deterministically (uuid5), so regenerating only changes
 the files when the content changes. Run: python3 scripts/generate_oscal.py
@@ -25,7 +30,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "oscal"
 CATALOG_PATH = OUT_DIR / "catalog" / "hipaa-security-rule-sp800-66r2.json"
-COMPONENT_PATH = OUT_DIR / "component-definition.json"
+COMPONENT_PATH = OUT_DIR / "components" / "component-definition.json"
+PROFILE_PATH = OUT_DIR / "profiles" / "cge-p-minimum.json"
+RECEIPTS_DIR = ROOT / "evidence" / "receipts"
+CATALOG_FROM_SUBDIR = "../catalog/hipaa-security-rule-sp800-66r2.json"
 
 OSCAL_VERSION = "1.1.3"
 LAST_MODIFIED = "2026-12-12T00:00:00Z"
@@ -37,6 +45,7 @@ UUID_NS = uuid.UUID("6f1b3c2e-6a43-4b8e-9d55-2a1c0f6e7b10")
 
 SP800_66R2_URL = "https://csrc.nist.gov/pubs/sp/800/66/r2/final"
 CFR_URL = "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C"
+AWS_HTTP_VS_REST_URL = "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
 
 
 def uid(*parts: str) -> str:
@@ -232,7 +241,7 @@ REQUIREMENTS = [
         "control": "hipaa-164.312.a.2.iv",
         "status": "implemented",
         "gaps": ["GAP-01", "GAP-02"],
-        "policies": ["policy/gap01_s3_kms.rego", "policy/gap02_dynamodb_cmk.rego"],
+        "policies": ["policies/gap01_s3_kms.rego", "policies/gap02_dynamodb_cmk.rego"],
         "layers": ["terraform", "rego", "pipeline"],
         "resources": [
             "aws_kms_key.phi", "aws_s3_bucket_server_side_encryption_configuration.uploads",
@@ -259,7 +268,7 @@ REQUIREMENTS = [
         "control": "hipaa-164.312.e.1",
         "status": "implemented",
         "gaps": ["GAP-03", "GAP-05"],
-        "policies": ["policy/gap03_s3_tls.rego", "policy/gap05_lambda_vpc.rego"],
+        "policies": ["policies/gap03_s3_tls.rego", "policies/gap05_lambda_vpc.rego"],
         "layers": ["terraform", "rego", "pipeline"],
         "resources": [
             "aws_s3_bucket_policy.uploads", "aws_lambda_function.intake", "aws_security_group.lambda",
@@ -283,7 +292,7 @@ REQUIREMENTS = [
         "control": "hipaa-164.308.a.7",
         "status": "partial",
         "gaps": ["GAP-04"],
-        "policies": ["policy/gap04_s3_versioning.rego"],
+        "policies": ["policies/gap04_s3_versioning.rego"],
         "layers": ["terraform", "rego", "process"],
         "resources": ["aws_s3_bucket_versioning.uploads", "aws_dynamodb_table.intake"],
         "files": ["terraform/gap_remediations.tf", "terraform/main.tf"],
@@ -305,7 +314,7 @@ REQUIREMENTS = [
         "control": "hipaa-164.308.a.7.ii.a",
         "status": "implemented",
         "gaps": ["GAP-04"],
-        "policies": ["policy/gap04_s3_versioning.rego"],
+        "policies": ["policies/gap04_s3_versioning.rego"],
         "layers": ["terraform", "rego", "pipeline"],
         "resources": ["aws_s3_bucket_versioning.uploads", "aws_dynamodb_table.intake"],
         "files": ["terraform/gap_remediations.tf", "terraform/main.tf"],
@@ -325,7 +334,7 @@ REQUIREMENTS = [
         "control": "hipaa-164.312.a.1",
         "status": "implemented",
         "gaps": ["GAP-07"],
-        "policies": ["policy/gap07_iam_least_privilege.rego"],
+        "policies": ["policies/gap07_iam_least_privilege.rego"],
         "layers": ["terraform", "rego", "pipeline"],
         "resources": [
             "aws_iam_role_policy.lambda_inline", "aws_iam_role_policy_attachment.lambda_basic",
@@ -352,11 +361,11 @@ REQUIREMENTS = [
         "control": "hipaa-164.312.b",
         "status": "implemented",
         "gaps": ["GAP-08"],
-        "policies": ["policy/gap08_api_logging.rego"],
+        "policies": ["policies/gap08_api_logging.rego"],
         "layers": ["terraform", "rego", "pipeline"],
         "resources": [
             "aws_apigatewayv2_stage.default", "aws_cloudwatch_log_group.api_access", "aws_cloudtrail.main",
-            "aws_kms_key.audit", "aws_s3_bucket.evidence_vault",
+            "aws_kms_key.audit", "aws_s3_bucket.cloudtrail_logs",
         ],
         "files": ["terraform/main.tf", "terraform/gap_remediations.tf", "terraform/grc_baseline.tf"],
         "secondary": {"soc2-tsc": ["CC7.2"], "cmmc-l2": ["AU.L2-3.3.1"]},
@@ -366,20 +375,23 @@ REQUIREMENTS = [
             "retained for 365 days, and default-route throttling is set. A multi-region CloudTrail trail "
             "records management events plus data events for every object operation on the uploads bucket and "
             "every item operation on the submissions table, so each PHI access is attributable. Trail logs are "
-            "encrypted with the audit key and delivered to the Object Lock evidence vault with log file "
-            "validation. Rego policy gap08 fails plans that remove access logging or throttling."
+            "encrypted with the audit key and delivered, with log file validation, to a dedicated versioned "
+            "bucket (aws_s3_bucket.cloudtrail_logs) separate from the evidence vault. Rego policy gap08 fails plans that remove access logging or throttling."
         ),
         "remarks": (
             "AWS WAF cannot be associated with API Gateway HTTP APIs (v2), so the WAF element of GAP-08 is not "
-            "implemented. Compensating controls: route throttling, Lambda reserved concurrency, and access logs. "
-            "Fronting the API with CloudFront plus WAF, or moving to a REST API, would close this residual risk."
+            "implemented. AWS lists WAF as supported for REST APIs only, because HTTP APIs are designed with "
+            f"minimal features for a lower price ({AWS_HTTP_VS_REST_URL}). Compensating controls: route "
+            "throttling, Lambda reserved concurrency, and access logs. Fronting the API with CloudFront plus WAF, "
+            "or moving to a REST API, would close this residual risk."
         ),
+        "references": [(AWS_HTTP_VS_REST_URL, "AWS: Choose between REST APIs and HTTP APIs (WAF support)")],
     },
     {
         "control": "hipaa-164.308.a.1.ii.d",
         "status": "partial",
         "gaps": ["GAP-06"],
-        "policies": ["policy/gap06_lambda_resilience.rego"],
+        "policies": ["policies/gap06_lambda_resilience.rego"],
         "layers": ["terraform", "rego", "process"],
         "resources": ["aws_lambda_function.intake", "aws_sqs_queue.intake_dlq", "aws_cloudtrail.main"],
         "files": ["terraform/main.tf", "terraform/gap_remediations.tf"],
@@ -409,16 +421,21 @@ REQUIREMENTS = [
             "aws_s3_bucket_versioning.uploads", "aws_cloudtrail.main",
             "aws_s3_bucket_object_lock_configuration.evidence_vault",
         ],
-        "files": ["terraform/grc_baseline.tf", ".github/workflows/pipeline.yml", "scripts/build-evidence.sh"],
+        "files": [
+            "terraform/grc_baseline.tf", ".github/workflows/grc-gate.yml",
+            "scripts/capture-evidence.sh", "scripts/verify-evidence.sh",
+        ],
         "secondary": {},
         "description": (
             "ePHI and the records about it are protected from improper alteration or destruction. Versioning "
             "preserves prior copies of PHI objects. CloudTrail log file validation produces signed digests that "
             "detect altered or deleted log files. The evidence vault uses S3 Object Lock, so stored evidence "
             "cannot be overwritten or deleted during its retention period. Each pipeline run's evidence bundle "
-            "(plan, policy results, apply log, outputs, SHA-256 manifest) is signed with Cosign keyless signing "
-            "bound to this repository's workflow identity and verified before upload; any modified byte fails "
-            "verification."
+            "(plan, policy results, apply log, outputs, SHA-256 manifest) is hashed, signed with Cosign keyless "
+            "signing bound to this repository's grc-gate.yml workflow (recorded in the public Rekor log), and "
+            "stored under runs/<run_id>/ with its .sha256, .sig.bundle and receipt.json. "
+            "scripts/verify-evidence.sh re-checks integrity, authenticity and retention and prints CHAIN INTACT; "
+            "any modified byte fails verification."
         ),
         "remarks": None,
     },
@@ -436,8 +453,8 @@ REQUIREMENTS = [
             "and period are Terraform variables (evidence_lock_mode, evidence_retention_days)."
         ),
         "remarks": (
-            "Partial by design for the sandbox: GOVERNANCE mode with 1-day retention so the environment can be "
-            "torn down. Production values are COMPLIANCE mode and 2190 days (6 years), which meets the time "
+            "Partial by design for the sandbox: GOVERNANCE mode with 14-day retention, long enough to keep "
+            "evidence locked through review while still allowing teardown afterwards. Production values are COMPLIANCE mode and 2190 days (6 years), which meets the time "
             "limit and prevents deletion by any user, including the account root."
         ),
     },
@@ -466,6 +483,49 @@ REQUIREMENTS = [
 ]
 
 
+def latest_receipt():
+    """The most recent pipeline receipt committed under evidence/receipts/, if any."""
+    receipts = [json.loads(f.read_text()) | {"_file": f.name} for f in sorted(RECEIPTS_DIR.glob("*.json"))]
+    return max(receipts, key=lambda r: r["uploaded_utc"]) if receipts else None
+
+
+def evidence_links():
+    """rel=evidence links to the latest signed bundle, its signature and receipt."""
+    r = latest_receipt()
+    if not r:
+        return []
+    return [
+        {"href": r["bundle_uri"], "rel": "evidence",
+         "text": f"Signed evidence bundle, pipeline run {r['run_id']} (sha256 {r['sha256']})"},
+        {"href": r["signature_uri"], "rel": "evidence",
+         "text": f"Cosign keyless signature bundle (Rekor log index {r['rekor_log_index']})"},
+        {"href": f"../../evidence/receipts/{r['_file']}", "rel": "evidence",
+         "text": f"Pipeline receipt for run {r['run_id']}"},
+        {"href": r["run_url"], "rel": "related", "text": f"GitHub Actions run {r['run_id']}"},
+    ]
+
+
+def build_profile():
+    return {
+        "profile": {
+            "uuid": uid("profile", "cge-p-minimum"),
+            "metadata": {
+                "title": "CGE-P minimum control selection — HIPAA Security Rule (Acme Health)",
+                "last-modified": LAST_MODIFIED,
+                "version": DOC_VERSION,
+                "oscal-version": OSCAL_VERSION,
+                "remarks": "Selects from the HIPAA (subset) catalog the controls implemented by "
+                           "oscal/components/component-definition.json.",
+            },
+            "imports": [{
+                "href": CATALOG_FROM_SUBDIR,
+                "include-controls": [{"with-ids": [r["control"] for r in REQUIREMENTS]}],
+            }],
+            "merge": {"as-is": True},
+        }
+    }
+
+
 def build_requirement(r):
     cid = r["control"]
     props = [prop("implementation-status", r["status"])]
@@ -476,8 +536,10 @@ def build_requirement(r):
     for framework, ids in r["secondary"].items():
         props += [prop(framework, i) for i in ids]
 
-    links = [{"href": f"../{f}", "rel": "implementation", "text": f} for f in r["files"]]
-    links += [{"href": f"../{p}", "rel": "policy", "text": p} for p in r["policies"]]
+    links = [{"href": f"../../{f}", "rel": "implementation", "text": f} for f in r["files"]]
+    links += [{"href": f"../../{p}", "rel": "policy", "text": p} for p in r["policies"]]
+    links += evidence_links()
+    links += [{"href": url, "rel": "reference", "text": text} for url, text in r.get("references", [])]
 
     req = {
         "uuid": uid("requirement", cid),
@@ -531,7 +593,7 @@ def build_component():
                 "responsible-roles": [{"role-id": "provider", "party-uuids": [uid("party", "acme")]}],
                 "control-implementations": [{
                     "uuid": uid("control-implementation", "hipaa"),
-                    "source": "catalog/hipaa-security-rule-sp800-66r2.json",
+                    "source": CATALOG_FROM_SUBDIR,
                     "description": (
                         "Implementation of the HIPAA Security Rule controls in the HIPAA (subset) catalog derived "
                         "from NIST SP 800-66 Rev. 2."
@@ -544,7 +606,7 @@ def build_component():
                 {
                     "uuid": uid("resource", "catalog-file"),
                     "title": "HIPAA Security Rule (subset) OSCAL catalog",
-                    "rlinks": [{"href": "catalog/hipaa-security-rule-sp800-66r2.json", "media-type": "application/oscal.catalog+json"}],
+                    "rlinks": [{"href": CATALOG_FROM_SUBDIR, "media-type": "application/oscal.catalog+json"}],
                 },
                 {
                     "uuid": uid("resource", "sp800-66r2"),
@@ -554,7 +616,7 @@ def build_component():
                 {
                     "uuid": uid("resource", "gaps"),
                     "title": "Starter gap register (GAPS.md)",
-                    "rlinks": [{"href": "../GAPS.md", "media-type": "text/markdown"}],
+                    "rlinks": [{"href": "../../GAPS.md", "media-type": "text/markdown"}],
                 },
             ]},
         }
@@ -570,3 +632,4 @@ def write(path: Path, doc: dict):
 if __name__ == "__main__":
     write(CATALOG_PATH, build_catalog())
     write(COMPONENT_PATH, build_component())
+    write(PROFILE_PATH, build_profile())

@@ -11,6 +11,8 @@
 #   controls:
 #     - "164.308(a)(1)(ii)(D)"
 #   severity: medium
+#   remediation: >
+#     Set tracing_config.mode = "Active", add dead_letter_config.target_arn (e.g. aws_sqs_queue.intake_dlq.arn), and set reserved_concurrent_executions >= 0.
 package compliance.hipaa.gap06_lambda_resilience
 
 import rego.v1

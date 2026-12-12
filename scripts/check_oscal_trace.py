@@ -22,7 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-COMPONENT = ROOT / "oscal" / "component-definition.json"
+COMPONENT = ROOT / "oscal" / "components" / "component-definition.json"
+PROFILE = ROOT / "oscal" / "profiles" / "cge-p-minimum.json"
 MATRIX = ROOT / "oscal" / "TRACEABILITY.md"
 
 errors = []
@@ -69,12 +70,40 @@ for r in reqs:
             fail(f"{r['control-id']}: rego-policy path missing: {path}")
     for link in r.get("links", []):
         href = link["href"]
-        if not href.startswith(("http", "#")) and not (COMPONENT.parent / href).resolve().exists():
+        if not href.startswith(("http", "#", "s3://")) and not (COMPONENT.parent / href).resolve().exists():
             fail(f"{r['control-id']}: link does not resolve: {href}")
+
+# --- Profile -----------------------------------------------------------------
+profile = json.loads(PROFILE.read_text())["profile"]
+selected = set()
+for imp in profile["imports"]:
+    if not (PROFILE.parent / imp["href"]).resolve().is_file():
+        fail(f"profile import does not resolve: {imp['href']}")
+    for inc in imp.get("include-controls", []):
+        selected.update(inc.get("with-ids", []))
+for cid in selected - set(catalog):
+    fail(f"profile selects {cid}, which is not in the catalog")
+for r in reqs:
+    if r["control-id"] not in selected:
+        fail(f"profile does not select implemented control {r['control-id']}")
+
+# --- Evidence -----------------------------------------------------------------
+receipts = sorted((ROOT / "evidence" / "receipts").glob("*.json"))
+if receipts:
+    bundle_uris = {json.loads(f.read_text())["bundle_uri"] for f in receipts}
+    for r in reqs:
+        ev = [l["href"] for l in r.get("links", []) if l["rel"] == "evidence" and l["href"].endswith(".tar.gz")]
+        if not ev:
+            fail(f"{r['control-id']}: no rel=evidence link to a signed bundle")
+        for href in ev:
+            if href not in bundle_uris:
+                fail(f"{r['control-id']}: evidence link {href} matches no committed receipt")
+else:
+    print("note: no receipts in evidence/receipts/ yet; evidence links not checked")
 
 # --- Policies ----------------------------------------------------------------
 inspect = json.loads(subprocess.run(
-    ["opa", "inspect", "-a", str(ROOT / "policy"), "--format", "json"],
+    ["opa", "inspect", "-a", str(ROOT / "policies"), "--format", "json"],
     check=True, capture_output=True, text=True,
 ).stdout)
 policies = []

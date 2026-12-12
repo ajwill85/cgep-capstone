@@ -10,6 +10,8 @@
 #     - "164.308(a)(7)"
 #     - "164.308(a)(7)(ii)(A)"
 #   severity: medium
+#   remediation: >
+#     Add aws_s3_bucket_versioning for the bucket with versioning_configuration.status = "Enabled".
 package compliance.hipaa.gap04_s3_versioning
 
 import rego.v1

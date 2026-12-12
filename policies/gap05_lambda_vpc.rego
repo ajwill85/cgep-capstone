@@ -9,6 +9,8 @@
 #   controls:
 #     - "164.312(e)(1)"
 #   severity: high
+#   remediation: >
+#     Add vpc_config to the function with subnet_ids = aws_subnet.private[*].id and a restricted security group; never use the public subnets.
 package compliance.hipaa.gap05_lambda_vpc
 
 import rego.v1

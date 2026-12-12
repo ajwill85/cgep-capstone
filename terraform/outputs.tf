@@ -41,3 +41,8 @@ output "phi_kms_key_arn" {
 output "audit_kms_key_arn" {
   value = aws_kms_key.audit.arn
 }
+
+output "cloudtrail_bucket" {
+  value       = aws_s3_bucket.cloudtrail_logs.id
+  description = "Dedicated bucket receiving CloudTrail logs."
+}

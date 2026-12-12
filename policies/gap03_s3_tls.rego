@@ -11,6 +11,8 @@
 #   controls:
 #     - "164.312(e)(1)"
 #   severity: high
+#   remediation: >
+#     Attach an aws_s3_bucket_policy with a Deny on s3:* for Principal "*" when aws:SecureTransport is "false", covering the bucket and bucket/*.
 package compliance.hipaa.gap03_s3_tls
 
 import rego.v1

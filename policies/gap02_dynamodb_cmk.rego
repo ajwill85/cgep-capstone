@@ -10,6 +10,8 @@
 #   controls:
 #     - "164.312(a)(2)(iv)"
 #   severity: high
+#   remediation: >
+#     Add a server_side_encryption block to the table with enabled = true and kms_key_arn set to a customer-managed key (e.g. aws_kms_key.phi.arn).
 package compliance.hipaa.gap02_dynamodb_cmk
 
 import rego.v1
